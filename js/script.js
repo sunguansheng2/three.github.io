@@ -295,17 +295,40 @@ function initMediaPipe() {
 
     hands.onResults(onResults);
 
-    // @ts-ignore
-    const cameraUtils = new Camera(videoElement, {
-        onFrame: async () => {
+    // 使用 getUserMedia 替代 Camera Utils 以获得更好的移动端兼容性
+    async function startCamera() {
+        try {
+            const constraints = {
+                video: {
+                    facingMode: 'user', // 强制使用前置摄像头
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                }
+            };
+            
+            const stream = await navigator.mediaDevices.getUserMedia(constraints);
+            videoElement.srcObject = stream;
+            // 必须手动播放，且在 iOS 上需要 playsinline
+            await videoElement.play();
+            
+            document.getElementById('loading').style.display = 'none';
+            processVideo();
+        } catch (err) {
+            console.error("Camera error:", err);
+            alert("无法启动摄像头: " + err.message + "\n请确保使用 HTTPS 或 localhost 访问，并允许摄像头权限。");
+            document.getElementById('loading').innerText = "摄像头启动失败";
+        }
+    }
+
+    async function processVideo() {
+        if (videoElement.readyState >= 2) { // HAVE_CURRENT_DATA
             await hands.send({image: videoElement});
-        },
-        width: 640,
-        height: 480
-    });
-    cameraUtils.start();
-    
-    document.getElementById('loading').style.display = 'none';
+        }
+        // 使用 requestAnimationFrame 循环处理
+        requestAnimationFrame(processVideo);
+    }
+
+    startCamera();
 }
 
 function onResults(results) {
