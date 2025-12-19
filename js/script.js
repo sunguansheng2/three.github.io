@@ -158,8 +158,8 @@ function initParticles() {
 function generateIdleData() {
     initialIdlePositions = [];
     for (let i = 0; i < particleCount; i++) {
-        // 螺旋星云分布
-        const r = Math.random() * 25;
+        // 螺旋星云分布 - 增加半径使星云更散开
+        const r = Math.random() * 45; 
         const theta = Math.random() * Math.PI * 2;
         const phi = Math.acos(2 * Math.random() - 1);
         const speed = 0.1 + Math.random() * 0.3;
@@ -176,7 +176,8 @@ function updateIdleParticle(i, scale) {
     const currentTheta = data.theta + time * data.speed;
     const currentPhi = data.phi + Math.sin(time * 0.5 + i) * 0.1; // 微微波动
     
-    const r = data.r * scale;
+    // 增加一些动态的散开效果
+    const r = data.r * scale * (1 + Math.sin(time * 0.2 + i * 0.01) * 0.05);
     
     const x = r * Math.sin(currentPhi) * Math.cos(currentTheta);
     const y = r * Math.sin(currentPhi) * Math.sin(currentTheta);
@@ -226,9 +227,9 @@ function morphTo(shapeType, param) {
     let points = [];
     
     if (shapeType === 'TEXT') {
-        points = getPointsFromText(param, 80, 'Microsoft YaHei');
+        points = getPointsFromText(param, 100, 'Microsoft YaHei, sans-serif');
     } else if (shapeType === 'NUMBER') {
-        points = getPointsFromText(param.toString(), 180, 'Arial');
+        points = getPointsFromText(param.toString(), 220, 'Arial Black, sans-serif');
     }
 
     if (shapeType === 'IDLE') return;
@@ -276,7 +277,7 @@ function triggerExplosion() {
     setTimeout(() => {
         currentState = STATES.TEXT_NEW_YEAR;
         morphTo('TEXT', '新年快乐');
-    }, 2000);
+    }, 1500);
 }
 
 function initMediaPipe() {
@@ -347,10 +348,13 @@ function onResults(results) {
         const dist = Math.sqrt(dx*dx + dy*dy);
         pinchDistance = dist;
         
-        if (currentState !== STATES.EXPLOSION && currentState !== STATES.TEXT_NEW_YEAR) {
+        // 允许在不同状态间自由切换，除了正在爆炸的过程中
+        if (currentState !== STATES.EXPLOSION) {
             if (detectedFingers === 5) {
-                statusEl.innerText = "手掌张开 - 爆炸!";
-                triggerExplosion();
+                if (currentState !== STATES.TEXT_NEW_YEAR) {
+                    statusEl.innerText = "手掌张开 - 新年快乐!";
+                    triggerExplosion();
+                }
             } else if (detectedFingers === 1) {
                 statusEl.innerText = "数字 1";
                 if (currentState !== STATES.NUM_1) {
@@ -369,7 +373,7 @@ function onResults(results) {
                     currentState = STATES.NUM_3;
                     morphTo('NUMBER', 3);
                 }
-            } else {
+            } else if (detectedFingers === 0) {
                 statusEl.innerText = "星云控制模式";
                 if (currentState !== STATES.IDLE) {
                     currentState = STATES.IDLE;
@@ -379,19 +383,22 @@ function onResults(results) {
                 if (scale < 0.5) scale = 0.5;
                 if (scale > 3.0) scale = 3.0;
                 targetScale = scale;
+            } else {
+                // 其他手势回到 IDLE
+                if (currentState !== STATES.IDLE && currentState !== STATES.TEXT_NEW_YEAR) {
+                    currentState = STATES.IDLE;
+                }
             }
-        } else if (currentState === STATES.TEXT_NEW_YEAR) {
-             statusEl.innerText = "新年快乐!";
-             if (detectedFingers === 0) { 
-                 currentState = STATES.IDLE;
-                 statusEl.innerText = "重置...";
-             }
         }
 
     } else {
         isHandDetected = false;
         statusEl.innerText = "未检测到手";
         targetScale = 1.0;
+        // 如果手离开了，且不是在显示文字或爆炸，则回到 IDLE
+        if (currentState !== STATES.TEXT_NEW_YEAR && currentState !== STATES.EXPLOSION) {
+            currentState = STATES.IDLE;
+        }
     }
 }
 
