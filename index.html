@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three.js 交互式粒子系统 - 蓝白烟花</title>
+    <link rel="stylesheet" href="css/style.css">
+    
+    <!-- Import Map for Three.js and Addons -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <!-- MediaPipe Hands (Global script is fine for this) -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+</head>
+<body>
+    <div id="loading">正在加载高画质资源...</div>
+    <div id="ui-container">
+        <div class="controls">
+            <button id="fullscreen-btn">全屏沉浸</button>
+            <div class="status">状态: <span id="gesture-status">等待手势...</span></div>
+        </div>
+        <div class="instructions">
+            <p>🖐️ <b>手掌张开</b>: 触发粒子爆炸</p>
+            <p>☝️ <b>1/2/3 指</b>: 变换数字</p>
+            <p>✊ <b>握拳/捏合</b>: 控制星云缩放</p>
+        </div>
+    </div>
+    
+    <video id="input-video" style="display: none;"></video>
+    <canvas id="output-canvas"></canvas>
+
+    <!-- Main Script as Module -->
+    <script type="module" src="js/script.js"></script>
+</body>
+</html>
